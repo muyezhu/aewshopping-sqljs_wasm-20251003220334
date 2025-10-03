@@ -119,7 +119,7 @@ async function initializeDatabase(sources) { // Parameter changed
                     continue;
                 }
 
-                const tableName = generateTableNameFromUrl(source.url);
+                const tableName = source.tableName || generateTableNameFromUrl(source.url);
                 await createTable(db, tableName, currentHeaders);
                 await insertData(db, tableName, currentHeaders, dataRows);
                 addTableToList(tableName); // Add table name to UI list
