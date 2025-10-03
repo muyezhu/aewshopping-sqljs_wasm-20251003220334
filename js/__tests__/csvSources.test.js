@@ -9,13 +9,15 @@ describe('fileSources', () => {
     expect(fileSources.length).toBeGreaterThan(0);
   });
 
-  test('each element should be an object with url and type properties', () => {
+  test('each element should be an object with url, type, and tableName properties', () => {
     fileSources.forEach(source => {
       expect(source).toBeInstanceOf(Object);
       expect(source).toHaveProperty('url');
       expect(typeof source.url).toBe('string');
       expect(source).toHaveProperty('type');
       expect(typeof source.type).toBe('string');
+      expect(source).toHaveProperty('tableName');
+      expect(typeof source.tableName).toBe('string');
     });
   });
 

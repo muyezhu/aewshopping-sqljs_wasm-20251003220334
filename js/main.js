@@ -1,4 +1,4 @@
-import { initializeDatabase, generateTableNameFromUrl } from './db.js';
+import { initializeDatabase, resolveTableNameForSource } from './db.js';
 import { executeQuery } from './query.js';
 import { fileSources } from './csvSources.js'; // Import the updated sources
 import { initializeCopyButton } from './ui/copyButton.js';
@@ -25,7 +25,7 @@ initializeDatabase(fileSources) // Use the updated fileSources
             if (fileSources && fileSources.length > 0) {
                 const firstFileSource = fileSources[0];
                 if (firstFileSource && firstFileSource.url) {
-                    let firstTableName = generateTableNameFromUrl(firstFileSource.url);
+                    let firstTableName = resolveTableNameForSource(firstFileSource);
                     console.log(`First table name determined: ${firstTableName}`);
 
                     const sqlInput = document.getElementById('sql-input');

@@ -1,4 +1,4 @@
-import { generateTableNameFromUrl } from '../db.js';
+import { generateTableNameFromUrl, sanitizeTableName, resolveTableNameForSource } from '../db.js';
 
 describe('db.js', () => {
   describe('generateTableNameFromUrl', () => {
@@ -35,11 +35,43 @@ describe('db.js', () => {
     });
 
     test('should return an empty string if URL is empty or only contains path separators', () => {
-      expect(generateTableNameFromUrl('')).toBe(''); // or specific behavior like "default_table"
-      expect(generateTableNameFromUrl('https://////')).toBe(''); // or specific behavior
+      expect(generateTableNameFromUrl('')).toBe('');
+      expect(generateTableNameFromUrl('https://////')).toBe('');
     });
   });
 
-  // TODO: Add tests for createTable and insertData if feasible with mocking.
-  // For now, focusing on generateTableNameFromUrl.
+  describe('sanitizeTableName', () => {
+    test('should replace invalid characters with underscores', () => {
+      expect(sanitizeTableName('my-table name!')).toBe('my_table_name_');
+    });
+
+    test('should prefix when starting with a number', () => {
+      expect(sanitizeTableName('123table')).toBe('table_123table');
+    });
+
+    test('should return empty string for falsy values', () => {
+      expect(sanitizeTableName('')).toBe('');
+      expect(sanitizeTableName(null)).toBe('');
+      expect(sanitizeTableName(undefined)).toBe('');
+    });
+  });
+
+  describe('resolveTableNameForSource', () => {
+    test('should use provided table name when available', () => {
+      expect(resolveTableNameForSource({ url: 'https://example.com/data.csv', tableName: 'custom_table' })).toBe('custom_table');
+    });
+
+    test('should sanitize provided table name', () => {
+      expect(resolveTableNameForSource({ url: 'https://example.com/data.csv', tableName: 'Custom Table' })).toBe('Custom_Table');
+    });
+
+    test('should fall back to URL derived name when table name missing', () => {
+      expect(resolveTableNameForSource({ url: 'https://example.com/another-file.csv' })).toBe('another_file');
+    });
+
+    test('should return empty string when neither table name nor url produce a value', () => {
+      expect(resolveTableNameForSource({ url: '' })).toBe('');
+      expect(resolveTableNameForSource(null)).toBe('');
+    });
+  });
 });

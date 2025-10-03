@@ -6,26 +6,59 @@ import { addTableToList, clearTableList } from './ui/tableListDisplay.js';
 let db = null;
 
 /**
+ * Sanitizes a table name to ensure it is SQL-friendly.
+ * @param {string} tableName - The table name to sanitize.
+ * @returns {string} The sanitized table name.
+ */
+function sanitizeTableName(tableName) {
+    if (!tableName) {
+        return '';
+    }
+
+    let sanitized = tableName.replace(/[^a-zA-Z0-9_]/g, '_');
+
+    if (/^[0-9]/.test(sanitized)) {
+        sanitized = `table_${sanitized}`;
+    }
+
+    return sanitized;
+}
+
+/**
  * Generates a sanitized table name from a URL.
  * @param {string} url - The URL to generate a table name from.
  * @returns {string} The sanitized table name.
  */
 function generateTableNameFromUrl(url) {
+    if (!url) {
+        return '';
+    }
+
     // Extract filename from URL
     let filename = url.substring(url.lastIndexOf('/') + 1);
 
     // Remove file extension
-    filename = filename.replace(/\.[^/.]+$/, "");
+    filename = filename.replace(/\.[^/.]+$/, '');
 
-    // Replace non-alphanumeric characters (except underscores) with underscores
-    filename = filename.replace(/[^a-zA-Z0-9_]/g, '_');
+    return sanitizeTableName(filename);
+}
 
-    // Ensure the name starts with a letter or underscore
-    if (/^[0-9]/.test(filename)) {
-        filename = "table_" + filename;
+/**
+ * Resolves the final table name for a given data source configuration.
+ * @param {{url: string, type: string, tableName?: string}} source - Data source definition.
+ * @returns {string} The resolved table name.
+ */
+function resolveTableNameForSource(source) {
+    if (!source) {
+        return '';
     }
 
-    return filename;
+    const providedName = sanitizeTableName(source.tableName);
+    if (providedName) {
+        return providedName;
+    }
+
+    return generateTableNameFromUrl(source.url);
 }
 
 /**
@@ -119,7 +152,12 @@ async function initializeDatabase(sources) { // Parameter changed
                     continue;
                 }
 
-                const tableName = generateTableNameFromUrl(source.url);
+                const tableName = resolveTableNameForSource(source);
+
+                if (!tableName) {
+                    updateStatus(`Could not determine a valid table name for ${source.url}. Skipping.`, true);
+                    continue;
+                }
                 await createTable(db, tableName, currentHeaders);
                 await insertData(db, tableName, currentHeaders, dataRows);
                 addTableToList(tableName); // Add table name to UI list
@@ -144,5 +182,5 @@ async function initializeDatabase(sources) { // Parameter changed
 }
 
 // Exports remain the same:
-export { initializeDatabase, createTable, insertData, generateTableNameFromUrl };
+export { initializeDatabase, createTable, insertData, generateTableNameFromUrl, sanitizeTableName, resolveTableNameForSource };
 export { db };
