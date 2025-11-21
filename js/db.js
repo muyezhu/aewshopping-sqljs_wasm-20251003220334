@@ -6,6 +6,36 @@ import { addTableToList, clearTableList } from './ui/tableListDisplay.js';
 let db = null;
 
 /**
+ * Sanitizes a table name to ensure it is SQL-friendly.
+ * @param {string} tableName - The table name to sanitize.
+ * @returns {string} The sanitized table name.
+ * @throws If the tableName parameter is nullish, not a string, or does not contain any alphanumeric characters.
+ */
+function sanitizeTableName(tableName) {
+    if (!tableName) {
+        throw new Error("Table name cannot be nullish");
+    }
+
+    if (typeof tableName !== "string") {
+        throw new Error(`Table name must be string: ${typeof tableName}`);
+    }
+
+    if (!/[a-zA-Z0-9]/g.test(tableName)) {
+        throw new Error(`Table name must contain a minimum of one alphanumeric character: ${tableName}`);
+    }
+
+    // Replace non-alphanumeric characters (except underscores) with underscores
+    let sanitizedTableName = tableName.replace(/[^a-zA-Z0-9_]/g, '_');
+
+    // Ensure the name starts with a letter or underscore
+    if (/^[0-9]/.test(sanitizedTableName)) {
+        sanitizedTableName = "table_" + sanitizedTableName;
+    }
+
+    return sanitizedTableName;
+}
+
+/**
  * Generates a sanitized table name from a URL.
  * @param {string} url - The URL to generate a table name from.
  * @returns {string} The sanitized table name.
@@ -17,15 +47,25 @@ function generateTableNameFromUrl(url) {
     // Remove file extension
     filename = filename.replace(/\.[^/.]+$/, "");
 
-    // Replace non-alphanumeric characters (except underscores) with underscores
-    filename = filename.replace(/[^a-zA-Z0-9_]/g, '_');
+    return sanitizeTableName(filename);
+}
 
-    // Ensure the name starts with a letter or underscore
-    if (/^[0-9]/.test(filename)) {
-        filename = "table_" + filename;
+/**
+ * Resolves the final table name for a given data source configuration.
+ * @param {{url: string, type: string, tableName?: string}} source - Data source
+ * @returns {string} The resolved table name.
+ * @throws If the source parameter is nullish or invalid.
+ */
+function resolveTableNameForSource(source) {
+    if (!(source && source.url && typeof source.url === "string")) {
+        throw new Error("Invalid source");
     }
 
-    return filename;
+    if (source.tableName) {
+        return sanitizeTableName(source.tableName);
+    }
+
+    return generateTableNameFromUrl(source.url);
 }
 
 /**
@@ -119,7 +159,7 @@ async function initializeDatabase(sources) { // Parameter changed
                     continue;
                 }
 
-                const tableName = generateTableNameFromUrl(source.url);
+                const tableName = resolveTableNameForSource(source);
                 await createTable(db, tableName, currentHeaders);
                 await insertData(db, tableName, currentHeaders, dataRows);
                 addTableToList(tableName); // Add table name to UI list
@@ -144,5 +184,5 @@ async function initializeDatabase(sources) { // Parameter changed
 }
 
 // Exports remain the same:
-export { initializeDatabase, createTable, insertData, generateTableNameFromUrl };
+export { initializeDatabase, createTable, insertData, generateTableNameFromUrl, resolveTableNameForSource, sanitizeTableName };
 export { db };
